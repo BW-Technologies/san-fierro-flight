@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head><meta name="referrer" content="no-referrer"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bay Flight • San Francisco</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./assets/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js",
+               "three/webgpu": "./vendor/three/build/three.webgpu.js",
+               "three/tsl": "./vendor/three/build/three.tsl.js",
+               "three/addons/": "./vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "./vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="San Francisco free flight"></canvas>
+<div id="hud">
+ <div id="tapes" class="flying">
+   <div id="bearing"><div id="ticks"></div></div>
+   <div id="heading">116°</div>
+ </div>
+ <div id="motion" class="flying"><svg viewBox="0 0 54 25" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="27" cy="14" r="6"></circle><path d="M27 2v6M5 14h16m12 0h16"></path></svg></div>
+ <div id="meters">
+  <div class="readout" id="air">
+   <div class="value"><span id="knots">316</span><small>KT</small></div>
+   <div class="rule"><i id="throttle"></i></div>
+   <div class="sub"><span id="labelThrottle">THR</span><span id="thr">72%</span></div>
+  </div>
+  <div class="readout" id="alt">
+   <div class="value"><span id="feet">783</span><small>FT</small></div>
+   <div class="rule"><i id="vspeed"></i></div>
+   <div class="sub"><span>AGL</span><span id="agl">783</span></div>
+  </div>
+ </div>
+ <div id="intro"><div id="invite"><svg width="15" height="21" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="1.45"><rect x="1.5" y="1.5" rx="6.5" width="13" height="19"></rect><path d="M8 5v4" stroke-linecap="round" stroke-width="2"></path></svg><span id="takeOver">Click to control</span></div></div>
+ <div id="keys" class="flying row">
+  <span><kbd>W</kbd><kbd>S</kbd> Throttle / Brake</span><span><kbd>A</kbd><kbd>D</kbd> Rudder</span>
+  <span><kbd>8</kbd><kbd>5</kbd> Pitch</span><span><kbd>4</kbd><kbd>6</kbd> Roll</span><span><kbd>V</kbd> Camera</span><span><kbd>C</kbd> Look back</span>
+ </div>
+ <div id="moreKeys" class="flying row">
+  <span>Left-drag Pitch/Roll · Right-drag Orbit</span><span><kbd>R</kbd> Reset</span><span><kbd>M</kbd> Map</span>
+  <span><kbd>H</kbd> Hide HUD</span><span><kbd>?</kbd> Controls</span>
+ </div>
+ <div id="note"></div>
+ <canvas id="map" width="420" height="420"></canvas>
+ <div id="stick"><i></i></div>
+</div>
+<div id="tools" class="row">
+ <button id="viewMode" aria-label="Change camera" title="Camera · C"><svg viewBox="0 0 24 24"><path d="M4.5 7.5h2L8.8 4h6.4l2.3 3.5h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2Z"></path><circle cx="12" cy="13" r="4"></circle></svg></button>
+ <button id="chart" aria-label="Show map" title="Map · M"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="m15.8 8.2-2.5 5.1-5.1 2.5 2.5-5.1Z"></path></svg></button>
+ <button id="speaker" aria-label="Toggle sound" title="Sound · V"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"></path><path d="M15 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" class="soundon"></path><path d="m16 10 5 5m-5 0 5-5" class="soundoff"></path></svg></button>
+ <button id="pause" aria-label="Pause" title="Pause · P"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"></path></svg></button>
+ <button id="help" title="Flight controls · ?" aria-label="Flight controls">?</button>
+</div>
+<div id="touch">
+ <button id="jetBoost">Boost</button><button id="jetBrake">Brake</button>
+</div>
+<div id="status"><div id="statusText"></div></div>
+<div id="helpbox" hidden="">
+ <button id="closeHelp" aria-label="Close">×</button>
+ <div class="mini">F-22 &nbsp; / &nbsp; SAN FRANCISCO</div>
+ <h2>Flight controls</h2>
+ <div class="manual"><div><b>GTA V Flight Controls</b> · Left-drag steer · Right-drag orbit · Scroll zoom</div><div>Gamepad: <b>L-Stick</b> Pitch/Roll · <b>RT/LT</b> Throttle/Brake · <b>LB/RB</b> Rudder</div></div>
+ <div id="legend">
+  <span><kbd>W</kbd><kbd>S</kbd> Throttle / Brake</span><span><kbd>A</kbd><kbd>D</kbd> Rudder L / R</span>
+  <span><kbd>8</kbd><kbd>5</kbd> Pitch (or ↑ ↓)</span><span><kbd>4</kbd><kbd>6</kbd> Roll (or ← →)</span>
+  <span><kbd>V</kbd> Camera (Select)</span><span><kbd>C</kbd> Look behind (R3)</span>
+  <span><kbd>R</kbd> Reset</span><span><kbd>M</kbd> Map</span>
+  <span><kbd>N</kbd> Sound</span><span><kbd>H</kbd> Hide HUD</span>
+  <span><kbd>P</kbd> Pause (Start)</span><span><kbd>?</kbd> Controls</span>
+ </div>
+ <div class="mini">JUMP TO</div><div id="routes"></div>
+ <button id="play">Resume flight <span>→</span></button>
+</div>
+<div id="fade"></div>
+<div id="loader">
+ <div id="loadbox">
+  <svg id="planeIcon" aria-hidden="true" viewBox="-48 -48 96 96">
+   <circle r="45" fill="none" stroke="#d9ecfa52" stroke-width=".6"></circle>
+   <circle r="38" fill="none" stroke="#c1d7e586" stroke-width="3" stroke-dasharray=".5 3.48"></circle>
+   <path fill="currentColor" d="M0-32Q2.6-28 3-15L6-12 7-4 22 10 22 13.5 19 16 9 19 5 18 7 19 10 19 14 23 14 27 9 29 4 24 2 24 0 26 -2 24 -4 24 -9 29 -14 27 -14 23 -10 19 -7 19 -5 18 -9 19 -19 16 -22 13.5 -22 10 -7-4 -6-12 -3-15Q-2.6-28 0-32Z"></path>
+   <path d="M0-48v9M0 39v9M-48 0h9M39 0h9" stroke="#ffbe78" stroke-width="1.7"></path>
+  </svg>
+  <div id="title">San Francisco</div>
+  <small>F-22 &nbsp; / &nbsp; FREE FLIGHT</small>
+  <div id="line"><i></i></div>
+  <div id="progressLabel"><span>Loading</span><span id="percent">02%</span></div>
+ </div>
+ <div id="bootHint"><span>GTA V Controls &nbsp;·&nbsp; W/S Throttle · A/D Rudder · Numpad 8/5/4/6 (or Arrows) · Mouse · Gamepad</span></div>
+</div>
+<script>
+window.__SCENE_STATE__={frame:0,t:0};
+function loading(t){if(window.__SCENE_STATE__.frame===0){window.__SCENE_STATE__={frame:0,t:t/1000}; requestAnimationFrame(loading)}}
+requestAnimationFrame(loading);
+</script>
+<script type="module" src="./assets/main.js"></script>
+
+
+</body></html>
